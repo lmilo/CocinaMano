@@ -20,6 +20,9 @@ jobs:
 
       # No hay `build`: una app de Expo no compila en CI sin EAS. Lo que sí se puede
       # verificar aquí son los tipos y la lógica pura, que es donde vive el producto.
+      - name: Lint
+        run: npm run lint
+
       - name: Tipos
         run: npx tsc --noEmit
 

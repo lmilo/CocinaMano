@@ -1,9 +1,8 @@
 import { useLocalSearchParams, useRouter } from 'expo-router'
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { Text, View } from 'react-native'
 import { SelectorCaducidad } from '../../components/SelectorCaducidad'
-import { Boton, Campo, Pantalla, Selector } from '../../components/ui'
-import { NOMBRE_CATEGORIA } from '../../components/ui'
+import { Boton, Campo, Pantalla, Selector , NOMBRE_CATEGORIA } from '../../components/ui'
 import { space } from '../../constants/tokens'
 
 
@@ -29,11 +28,11 @@ export default function EditarProducto() {
   const existente = params.id ? estado.productos.find((p) => p.id === params.id) : undefined
 
   const [nombre, setNombre] = useState(existente?.nombre ?? params.nombre ?? '')
-  const [categoria, setCategoria] = useState<Categoria>(existente?.categoria ?? 'despensa')
+  const [categoriaElegida, setCategoria] = useState<Categoria>(existente?.categoria ?? 'despensa')
   const [cantidad, setCantidad] = useState(String(existente?.cantidad ?? '1'))
   const [unidad, setUnidad] = useState<Unidad>(existente?.unidad ?? 'unidades')
   const [precio, setPrecio] = useState(existente?.precioUnitario ? String(existente.precioUnitario) : '')
-  const [caducaISO, setCaducaISO] = useState<string | null>(existente?.caducaISO ?? null)
+  const [caducaElegida, setCaducaISO] = useState<string | null>(existente?.caducaISO ?? null)
   /**
    * Mientras el usuario no toque el plazo ni la categoría, la app los propone a partir del
    * nombre. En cuanto los toca, deja de meterse: lo que él eligió manda.
@@ -43,11 +42,13 @@ export default function EditarProducto() {
 
   const sugerido = useMemo(() => sugerirParaProducto(nombre), [nombre])
 
-  useEffect(() => {
-    if (!nombre.trim()) return
-    if (!tocoCategoria) setCategoria(sugerido.categoria)
-    if (!tocoPlazo) setCaducaISO(fechaDesdePlazo(plazoMasCercano(sugerido.dias), new Date()))
-  }, [nombre, sugerido, tocoCategoria, tocoPlazo])
+  // Derivado en el render, no en un efecto: mientras no lo toque, manda la sugerencia.
+  const hayNombre = nombre.trim() !== ''
+  const categoria = !tocoCategoria && hayNombre ? sugerido.categoria : categoriaElegida
+  const caducaISO =
+    !tocoPlazo && hayNombre
+      ? fechaDesdePlazo(plazoMasCercano(sugerido.dias), new Date())
+      : caducaElegida
 
   const cantidadNum = Number(cantidad.replace(',', '.'))
   const valido = nombre.trim().length > 0 && cantidadNum > 0

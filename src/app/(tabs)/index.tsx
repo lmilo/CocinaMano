@@ -2,7 +2,7 @@ import { MaterialCommunityIcons } from '@expo/vector-icons'
 import { useRouter } from 'expo-router'
 import { useMemo, useState } from 'react'
 import { Text, TextInput, View } from 'react-native'
-import { TarjetaProducto, useColorCategoria } from '../../components/dominio'
+import { TarjetaProducto } from '../../components/dominio'
 import {
   ICONO_CATEGORIA,
   NOMBRE_CATEGORIA,

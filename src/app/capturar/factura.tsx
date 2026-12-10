@@ -3,7 +3,6 @@ import * as ImagePicker from 'expo-image-picker'
 import { useRouter } from 'expo-router'
 import { useState } from 'react'
 import { ActivityIndicator, Text, TextInput, View } from 'react-native'
-import { Confirmar } from '../../components/Confirmar'
 import { SelectorCaducidad } from '../../components/SelectorCaducidad'
 import {
   Boton,
@@ -69,7 +68,7 @@ type EnRevision = ProductoLeido & {
 const CALIDAD = 0.5
 
 export default function CapturarFactura() {
-  const { c, t, tq } = useTema()
+  const { c, t } = useTema()
   const router = useRouter()
   const acciones = useAcciones()
 

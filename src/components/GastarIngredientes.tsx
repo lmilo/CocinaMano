@@ -2,13 +2,12 @@ import { MaterialCommunityIcons } from '@expo/vector-icons'
 import { useState } from 'react'
 import { Modal, Pressable, ScrollView, Text, View } from 'react-native'
 import { radius, sombra, space } from '../constants/tokens'
-import type { RecetaEvaluada } from '../lib/coincidencia'
 import { type Gasto, gastosDe } from '../lib/gastos'
+import { useTema } from '../lib/tema'
+import { Boton } from './ui'
 
 // Se reexportan: las pantallas los importan desde aquí.
 export { gastosDe, type Gasto }
-import { useTema } from '../lib/tema'
-import { Boton } from './ui'
 
 /**
  * Qué descontar de la despensa después de cocinar.
