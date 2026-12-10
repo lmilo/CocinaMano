@@ -21,19 +21,29 @@ solo ingrediente para tres platos, y que uno de los que ya tienes se vence el ju
 
 ## Estado
 
-**Escrita y verificada en el escritorio; todavía no se ha instalado en un teléfono.** Eso es
-lo que falta y no es un detalle: las tres capacidades nuevas —cámara, códigos y voz— solo se
-pueden juzgar de verdad con el mercado de una semana en la mano. Ver
-[Lo que falta](#lo-que-falta).
+**Funciona de punta a punta en lo verificable; falta juzgarla con el mercado de una semana en
+la mano.** Estado honesto al 2026-12-10:
+
+- El build nativo de Android compila (Gradle, 30 min en frío) e instala en un emulador, y se
+  vieron en pantalla el onboarding, la despensa y el alta a mano con sugerencia de categoría
+  y caducidad.
+- El Worker desplegado responde: `GET` 405, cuerpo inválido 400 y una petición válida a
+  `/receta` devuelve una receta de Gemini.
+- **No grabado todavía:** el recorrido completo en el emulador (receta con IA, favoritas,
+  modo sin red, error del Worker) ni capturas de la ficha. El emulador de desarrollo se
+  quedó sin memoria; los flujos con IA están cubiertos por pruebas de la lógica y por la
+  prueba directa al Worker, no por un recorrido grabado.
+- Lo que solo se juzga con un teléfono y un mercado real: el matching de nombres de factura
+  (ver [Lo que falta](#lo-que-falta)).
 
 | | |
 |---|---|
-| Pruebas | 90, sobre la lógica pura (coincidencia, unidades, caducidad, avisos, dictado, estado) |
-| Typecheck | sin errores, en la app y en el Worker |
-| Empaquetado | Metro compila para Android |
+| Pruebas | 138, sobre la lógica pura (coincidencia, unidades, caducidad, avisos, dictado, estado) |
+| Lint y tipos | ESLint sin errores ni warnings · `tsc` sin errores, en la app y en el Worker |
+| CI | lint, tipos y pruebas en cada push; tipos del Worker |
 | Plataforma | Android. iOS compilaría, pero no es un destino soportado |
-| Datos | 100% en el teléfono, sin cuentas ni servidor |
-| Catálogo | 50 recetas, auditadas contra el enum de unidades en la suite |
+| Datos | 100% en el teléfono, sin cuentas ni servidor propio |
+| Catálogo | 50 recetas clásicas, auditadas contra el enum de unidades en la suite |
 | Accesibilidad | contrastes AA verificados con la fórmula · tema claro/oscuro · modo cocina |
 | Legal | términos y política de datos aceptados en el primer arranque |
 
@@ -54,7 +64,8 @@ npx expo start
 > simplemente esas entradas no están, y la pantalla de ajustes lo explica. En el APK sí.
 
 ```bash
-npm test            # 90 pruebas de la lógica pura
+npm test            # 138 pruebas de la lógica pura
+npm run lint        # ESLint (eslint-config-expo)
 npx tsc --noEmit    # tipos
 python3 scripts/icono.py   # regenera los iconos desde la marca
 ```
@@ -66,8 +77,27 @@ npx eas-cli@latest login
 npx eas-cli@latest build -p android --profile preview
 ```
 
+Cuando termina, EAS da un enlace de descarga del APK: ábrelo en el teléfono Android y acepta
+instalar de orígenes desconocidos. (Si hay una versión publicada, estará en
+[Releases](https://github.com/lmilo/CocinaMano/releases); si no, arma la tuya con lo de arriba.)
+
 `preview` arma un APK instalable; `production` arma el `.aab` de Play Store y es el **único**
 perfil que activa los anuncios reales. Ver [Anuncios](#anuncios).
+
+## Arquitectura
+
+```
+App (Expo / React Native, todo local)
+   │  solo cuando tú tocas "leer factura" o "inventar receta"
+   ▼
+Worker de Cloudflare  ──►  Gemini
+   · guarda la clave (secret)      · devuelve JSON de receta / factura
+   · tope de peticiones por instalación (KV)
+```
+
+El Worker existe por dos razones: **la clave de Gemini no puede viajar dentro del APK** (se
+desempaqueta) y alguien tiene que poner el **tope de gasto** por instalación. Lo demás —la
+despensa, las recetas, la lista— nunca sale del teléfono.
 
 ## El Worker (la IA)
 
@@ -216,9 +246,8 @@ _branding/               # BRAND · TOKENS · LAYOUT · MOODBOARD
   juzgar si el matching sirve: "pechuga de pollo" en la receta contra `POLLO PECHUGA BAND
   500G` en la factura no coinciden con tokens y plurales. El caché de códigos y la pantalla
   de revisión lo mitigan, pero **es el punto donde esto se gana o se pierde**.
-- Desplegar el Worker y poner `EXPO_PUBLIC_WORKER_URL`.
-- Crear la app en AdMob y poner los IDs reales.
-- Tomar capturas del APK para la ficha del portafolio y para Play Store.
+- Grabar el recorrido completo en un dispositivo (GIF para este README).
+- Crear la app en AdMob y poner los IDs reales (hoy van los de prueba).
 
 ## De dónde viene
 
@@ -238,3 +267,25 @@ El estándar técnico está tomado de [Recargo](../recargo), que es la otra app 
 portafolio: mismo stack, misma disciplina de decisiones escritas, y las mismas trampas ya
 resueltas —módulos nativos cargados con protección, IDs de anuncios de prueba por defecto, y
 el store que no puede leerse por fuera del snapshot con el React Compiler activo.
+
+<details>
+<summary>English summary</summary>
+
+**Cocina a Mano** is an Android app (Expo / React Native, TypeScript) that tracks what is in your
+pantry, warns you before things expire, and ranks recipes by *how much of them you can already
+cook*, boosting those that use ingredients about to go to waste.
+
+- **Local-first:** pantry, recipes and shopping list live on the phone. No accounts.
+- **AI only on demand:** photographing a receipt or generating a recipe goes app → Cloudflare
+  Worker → Gemini. The Worker keeps the API key out of the APK and enforces a per-install
+  rate limit.
+- **Quality bar:** 138 unit tests on the pure logic, ESLint and `tsc` clean, CI on every push.
+- **Honest status:** the native build compiles and runs on an emulator and the deployed Worker
+  answers correctly, but the full on-device walkthrough was not recorded yet, and the matching
+  of receipt names still needs a real week of groceries to be judged.
+- **Run it:** `npm install && npx expo start`; build an installable APK with
+  `npx eas-cli build -p android --profile preview`.
+
+License: MIT.
+
+</details>
