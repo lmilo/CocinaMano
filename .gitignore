@@ -31,3 +31,6 @@ scripts/*.mjs
 # Editor
 .idea/
 *.swp
+
+# Runbook local de la skill napkin, no compartir
+.claude/napkin.md
